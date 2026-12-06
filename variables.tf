@@ -60,8 +60,8 @@ variable "vpc_name" {
   default     = "VPC_BY_TF"
 
   validation {
-    condition     = length(var.vpc_name) <= 10
-    error_message = "VPC name must not exceed 10 characters."
+    condition     = length(var.vpc_name) <= 15
+    error_message = "VPC name must not exceed 15 characters."
   }
 
   validation {
