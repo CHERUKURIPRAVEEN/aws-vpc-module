@@ -91,27 +91,6 @@ locals {
     } : {}
   )
 }
-
-locals {
-  # Combine public and private subnet configurations.
-  validation_subnets = concat(
-    [
-      for subnet in var.public_subnets : {
-        type              = "public"
-        availability_zone = subnet.availability_zone
-        cidr_block        = subnet.cidr_block
-      }
-    ],
-    [
-      for subnet in var.private_subnets : {
-        type              = "private"
-        availability_zone = subnet.availability_zone
-        cidr_block        = subnet.cidr_block
-      }
-    ]
-  )
-}
-
 #-------------------------------------------- VPC ---------------------------------------------#
 resource "aws_vpc" "vpc" {
   cidr_block           = var.cidr_block
