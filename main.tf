@@ -110,29 +110,6 @@ locals {
       }
     ]
   )
-
-  # Generate unique subnet pairs for overlap validation.
-  subnet_pairs = flatten([
-    for first_index, first_subnet in local.validation_subnets : [
-      for second_index, second_subnet in local.validation_subnets : {
-        first  = first_subnet
-        second = second_subnet
-      }
-      if first_index < second_index
-    ]
-  ])
-
-  # Preserve existing user tag precedence.
-  effective_vpc_tags = merge(
-    {
-      Name             = upper(var.vpc_name)
-      application_code = var.application_code
-      environment_code = var.environment_code
-      environment      = var.environment
-      application      = var.application
-    },
-    var.tags
-  )
 }
 
 #-------------------------------------------- VPC ---------------------------------------------#
