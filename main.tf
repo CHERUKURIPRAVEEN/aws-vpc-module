@@ -111,31 +111,6 @@ locals {
     ]
   )
 
-  # Identify subnets outside the VPC CIDR.
-  subnets_outside_vpc = [
-    for subnet in local.validation_subnets :
-    "${subnet.type}:${subnet.availability_zone}:${subnet.cidr_block}"
-
-    if !try(
-      can(cidrnetmask(subnet.cidr_block)) &&
-      can(cidrnetmask(var.cidr_block)) &&
-
-      tonumber(split("/", subnet.cidr_block)[1]) >=
-      tonumber(split("/", var.cidr_block)[1]) &&
-
-      cidrhost(
-        format(
-          "%s/%s",
-          cidrhost(subnet.cidr_block, 0),
-          split("/", var.cidr_block)[1]
-        ),
-        0
-      ) == cidrhost(var.cidr_block, 0),
-
-      false
-    )
-  ]
-
   # Generate unique subnet pairs for overlap validation.
   subnet_pairs = flatten([
     for first_index, first_subnet in local.validation_subnets : [
@@ -146,44 +121,6 @@ locals {
       if first_index < second_index
     ]
   ])
-
-  # Detect overlapping public and private subnet CIDRs.
-  overlapping_subnets = [
-    for pair in local.subnet_pairs :
-
-    "${pair.first.type}:${pair.first.cidr_block} overlaps ${pair.second.type}:${pair.second.cidr_block}"
-
-    if try(
-      can(cidrnetmask(pair.first.cidr_block)) &&
-      can(cidrnetmask(pair.second.cidr_block)) &&
-
-      cidrhost(
-        format(
-          "%s/%s",
-          cidrhost(pair.first.cidr_block, 0),
-          min(
-            tonumber(split("/", pair.first.cidr_block)[1]),
-            tonumber(split("/", pair.second.cidr_block)[1])
-          )
-        ),
-        0
-      ) ==
-
-      cidrhost(
-        format(
-          "%s/%s",
-          cidrhost(pair.second.cidr_block, 0),
-          min(
-            tonumber(split("/", pair.first.cidr_block)[1]),
-            tonumber(split("/", pair.second.cidr_block)[1])
-          )
-        ),
-        0
-      ),
-
-      false
-    )
-  ]
 
   # Preserve existing user tag precedence.
   effective_vpc_tags = merge(
@@ -196,16 +133,6 @@ locals {
     },
     var.tags
   )
-
-  # Identify missing or empty required tags.
-  missing_required_tags = [
-    for key in var.required_tag_keys :
-    key
-    if !try(
-      length(trimspace(local.effective_vpc_tags[key])) > 0,
-      false
-    )
-  ]
 }
 
 #-------------------------------------------- VPC ---------------------------------------------#

@@ -1,5 +1,5 @@
 name: Terraform Module Pipeline
-run-name: CI/CD Pipeline for Terraform Module
+run-name: CI Pipeline for Terraform Module
 permissions:
   contents: write
 
