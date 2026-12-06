@@ -17,14 +17,23 @@ cidr_block                          = "10.100.0.0/16"
 enable_dns_hostnames                = true
 private_dns_hostname_type_on_launch = "ip-name"
 map_public_ip_on_launch             = true
-create_nat_gateway                  = false
-single_nat_gateway                  = false
+
+#------------------------------------------ NAT Gateway Variables --------------------------------------------------------#
+nat_gateway_mode = "single"
+
+#------------------------------------------ Required Tags Variables --------------------------------------------------------#
+required_tag_keys = ["owner", "project", "environment", "application"]
+
+#------------------------------------------ Public Subnet Variables --------------------------------------------------------#
 public_subnets = [
   { availability_zone = "us-east-1a", cidr_block = "10.100.1.0/24" },
   { availability_zone = "us-east-1b", cidr_block = "10.100.2.0/24" },
   { availability_zone = "us-east-1c", cidr_block = "10.100.3.0/24" }
 ]
+
+#------------------------------------------ Private Subnet Variables --------------------------------------------------------#
 private_subnets = [
   { availability_zone = "us-east-1a", cidr_block = "10.100.10.0/24" },
-  { availability_zone = "us-east-1b", cidr_block = "10.100.11.0/24" }
+  { availability_zone = "us-east-1b", cidr_block = "10.100.11.0/24" },
+  { availability_zone = "us-east-1c", cidr_block = "10.100.12.0/24" }
 ]

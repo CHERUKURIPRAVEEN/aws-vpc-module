@@ -71,20 +71,19 @@ variable "vpc_name" {
 }
 
 variable "cidr_block" {
-  description = "CIDR range"
+  description = "IPv4 CIDR block for the VPC. Supported prefix lengths are /16 through /28."
   type        = string
-  default     = " "
-}
 
-variable "create_nat_gateway" {
-  description = "Create EIP and NAT Gateway"
-  type        = bool
-  default     = false
-}
+  validation {
+    condition = try(
+      can(cidrnetmask(var.cidr_block)) &&
+      tonumber(split("/", var.cidr_block)[1]) >= 16 &&
+      tonumber(split("/", var.cidr_block)[1]) <= 28,
+      false
+    )
 
-variable "single_nat_gateway" {
-  type    = bool
-  default = true
+    error_message = "VPC CIDR must be a valid IPv4 CIDR block with a prefix length between /16 and /28."
+  }
 }
 
 variable "enable_dns_hostnames" {
@@ -93,13 +92,63 @@ variable "enable_dns_hostnames" {
   default     = false
 }
 
+
 variable "public_subnets" {
-  description = " A list of map avaliability_zones, cidr_block for each availability zone inside vpc"
+  description = "List of public subnets with availability zone and IPv4 CIDR block."
+
   type = list(object({
     availability_zone = string
     cidr_block        = string
   }))
-  default = []
+
+  default  = []
+  nullable = false
+
+  # Validate IPv4 CIDR and subnet size.
+  validation {
+    condition = alltrue([
+      for subnet in var.public_subnets :
+      try(
+        can(cidrnetmask(subnet.cidr_block)) &&
+        tonumber(split("/", subnet.cidr_block)[1]) >= 16 &&
+        tonumber(split("/", subnet.cidr_block)[1]) <= 28,
+        false
+      )
+    ])
+
+    error_message = "Each public subnet must have a valid IPv4 CIDR with a prefix length between /16 and /28."
+  }
+
+  # Prevent duplicate availability zones.
+  validation {
+    condition = length(var.public_subnets) == length(distinct([
+      for subnet in var.public_subnets :
+      subnet.availability_zone
+    ]))
+
+    error_message = "Duplicate availability zones are not allowed in public_subnets."
+  }
+
+  # Validate availability zone and region consistency.
+  validation {
+    condition = alltrue([
+      for subnet in var.public_subnets :
+      try(
+        startswith(subnet.availability_zone, var.region) &&
+        can(regex(
+          "^[a-z]$|^-[a-z0-9-]+$",
+          substr(
+            subnet.availability_zone,
+            length(var.region),
+            -1
+          )
+        )),
+        false
+      )
+    ])
+
+    error_message = "All public subnet availability zones must belong to the configured AWS region."
+  }
 }
 
 variable "private_dns_hostname_type_on_launch" {
@@ -115,10 +164,194 @@ variable "map_public_ip_on_launch" {
 }
 
 variable "private_subnets" {
-  description = " A list of map avaliability_zones, cidr_block for each availability zone inside vpc"
+  description = "List of private subnets with availability zone and IPv4 CIDR block."
+
   type = list(object({
     availability_zone = string
     cidr_block        = string
   }))
-  default = []
+
+  default  = []
+  nullable = false
+
+  # Validate IPv4 CIDR and subnet size.
+  validation {
+    condition = alltrue([
+      for subnet in var.private_subnets :
+      try(
+        can(cidrnetmask(subnet.cidr_block)) &&
+        tonumber(split("/", subnet.cidr_block)[1]) >= 16 &&
+        tonumber(split("/", subnet.cidr_block)[1]) <= 28,
+        false
+      )
+    ])
+
+    error_message = "Each private subnet must have a valid IPv4 CIDR with a prefix length between /16 and /28."
+  }
+
+  # Prevent duplicate availability zones.
+  validation {
+    condition = length(var.private_subnets) == length(distinct([
+      for subnet in var.private_subnets :
+      subnet.availability_zone
+    ]))
+
+    error_message = "Duplicate availability zones are not allowed in private_subnets."
+  }
+
+  # Validate availability zone and region consistency.
+  validation {
+    condition = alltrue([
+      for subnet in var.private_subnets :
+      try(
+        startswith(subnet.availability_zone, var.region) &&
+        can(regex(
+          "^[a-z]$|^-[a-z0-9-]+$",
+          substr(
+            subnet.availability_zone,
+            length(var.region),
+            -1
+          )
+        )),
+        false
+      )
+    ])
+
+    error_message = "All private subnet availability zones must belong to the configured AWS region."
+  }
+}
+
+#-------------------------------------------- NAT Gateway ---------------------------------------------#
+variable "nat_gateway_mode" {
+  description = "NAT gateway deployment mode. Supported values are none, single and per_az. If null, legacy NAT gateway variables are used."
+  type        = string
+  default     = null
+  nullable    = true
+
+  # Validate supported NAT gateway modes.
+  validation {
+    condition = var.nat_gateway_mode == null ? true : contains(
+      ["none", "single", "per_az"],
+      var.nat_gateway_mode
+    )
+
+    error_message = "nat_gateway_mode must be none, single or per_az."
+  }
+
+  # Validate public subnet availability.
+  validation {
+    condition = (
+      (
+        var.nat_gateway_mode != null
+        ? var.nat_gateway_mode
+        : (
+          var.create_nat_gateway
+          ? (var.single_nat_gateway ? "single" : "per_az")
+          : "none"
+        )
+      ) == "none" ||
+      length(var.public_subnets) > 0
+    )
+
+    error_message = "At least one public subnet is required when using zonal NAT gateways."
+  }
+
+  # Validate private and public subnet AZ mapping.
+  validation {
+    condition = (
+      (
+        var.nat_gateway_mode != null
+        ? var.nat_gateway_mode
+        : (
+          var.create_nat_gateway
+          ? (var.single_nat_gateway ? "single" : "per_az")
+          : "none"
+        )
+      ) != "per_az" ||
+      alltrue([
+        for subnet in var.private_subnets :
+        contains(
+          [
+            for public_subnet in var.public_subnets :
+            public_subnet.availability_zone
+          ],
+          subnet.availability_zone
+        )
+      ])
+    )
+
+    error_message = "Each private subnet AZ must have a corresponding public subnet AZ when using per_az NAT mode."
+  }
+}
+
+variable "create_nat_gateway" {
+  description = "Legacy input. Enable NAT gateway creation. Ignored when nat_gateway_mode is explicitly configured."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "single_nat_gateway" {
+  description = "Legacy input. Create a single NAT gateway instead of one NAT gateway per public subnet AZ. Ignored when nat_gateway_mode is explicitly configured."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
+# variable "create_nat_gateway" {
+#   description = "Enable NAT gateway creation for private subnet internet connectivity."
+#   type        = bool
+#   default     = false
+#   nullable    = false
+
+#   validation {
+#     condition = (
+#       !var.create_nat_gateway ||
+#       length(var.public_subnets) > 0
+#     )
+
+#     error_message = "At least one public subnet is required when NAT gateway is enabled."
+#   }
+
+#   validation {
+#     condition = (
+#       !var.create_nat_gateway ||
+#       var.single_nat_gateway ||
+#       alltrue([
+#         for subnet in var.private_subnets :
+#         contains(
+#           [
+#             for public_subnet in var.public_subnets :
+#             public_subnet.availability_zone
+#           ],
+#           subnet.availability_zone
+#         )
+#       ])
+#     )
+
+#     error_message = "Each private subnet AZ must have a corresponding public subnet AZ when single_nat_gateway is false."
+#   }
+# }
+
+# variable "single_nat_gateway" {
+#   description = "Use a single NAT gateway for all private subnets. If false, create one NAT gateway per public subnet AZ."
+#   type        = bool
+#   default     = true
+#   nullable    = false
+# }
+
+variable "required_tag_keys" {
+  description = "Additional tag keys that must be present in the effective VPC tags with non-empty values."
+  type        = set(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition = alltrue([
+      for key in var.required_tag_keys :
+      length(trimspace(key)) > 0
+    ])
+
+    error_message = "Required tag keys must not be empty."
+  }
 }
