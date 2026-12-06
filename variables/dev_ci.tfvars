@@ -19,7 +19,7 @@ private_dns_hostname_type_on_launch = "ip-name"
 map_public_ip_on_launch             = true
 
 #------------------------------------------ NAT Gateway Variables --------------------------------------------------------#
-nat_gateway_mode = "single"
+nat_gateway_mode = "none"  # "none", "single", "per_az"
 
 #------------------------------------------ Required Tags Variables --------------------------------------------------------#
 required_tag_keys = ["owner", "project", "environment", "application"]
