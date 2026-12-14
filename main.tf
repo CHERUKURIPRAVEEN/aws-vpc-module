@@ -3,7 +3,18 @@
 * Managed by Praveen Cherukuri
 */
 #-------------------------------------------- LOCALS ---------------------------------------------#
-
+locals {
+  mandatory_tags = {
+    application      = var.application
+    application_code = var.application_code
+    environment      = var.environment
+    environment_code = var.environment_code
+    project          = var.project
+    owner            = var.owner
+    app_owner        = var.app_owner
+    description      = var.description
+  }
+}
 locals {
   # Resolve NAT gateway mode with backward compatibility.
   effective_nat_gateway_mode = (
@@ -17,27 +28,23 @@ locals {
   )
 
   # Identify legacy configuration.
-
   use_legacy_nat_configuration = (
     var.nat_gateway_mode == null
   )
 
   # Identify private subnet availability zones.
-
   private_subnet_azs = toset([
     for subnet in var.private_subnets :
     subnet.availability_zone
   ])
 
   # Select the first public subnet AZ for single NAT mode.
-
   single_nat_gateway_az = try(
     var.public_subnets[0].availability_zone,
     null
   )
 
   # Determine NAT gateway deployment locations.
-
   nat_gateway_azs = (
     local.effective_nat_gateway_mode == "single" ? {
 
@@ -67,7 +74,6 @@ locals {
   )
 
   # Map private route tables to their NAT gateways.
-
   private_nat_routes = (
     local.effective_nat_gateway_mode == "single" ? {
 
@@ -96,13 +102,11 @@ resource "aws_vpc" "vpc" {
   cidr_block           = var.cidr_block
   enable_dns_hostnames = var.enable_dns_hostnames
   tags = merge(
+    var.tags,
+    local.mandatory_tags,
     {
-      "Name"           = upper(var.vpc_name),
-      application_code = var.application_code,
-      environment_code = var.environment_code,
-      environment      = var.environment,
-      application      = var.application
-    }, var.tags
+      "Name" = upper(var.vpc_name),
+    }
   )
 }
 
@@ -114,9 +118,12 @@ resource "aws_subnet" "public" {
   availability_zone                   = each.value.availability_zone
   private_dns_hostname_type_on_launch = var.private_dns_hostname_type_on_launch
   map_public_ip_on_launch             = var.map_public_ip_on_launch
-  tags = merge({
-    "Name" = upper("${aws_vpc.vpc.id}-subnet-public-${each.value.availability_zone}")
-    }, var.tags
+  tags = merge(
+    var.tags,
+    local.mandatory_tags,
+    {
+      "Name" = upper("${aws_vpc.vpc.id}-subnet-public-${each.value.availability_zone}")
+    }
   )
 }
 
@@ -127,18 +134,24 @@ resource "aws_subnet" "private" {
   cidr_block                          = each.value.cidr_block
   availability_zone                   = each.value.availability_zone
   private_dns_hostname_type_on_launch = var.private_dns_hostname_type_on_launch
-  tags = merge({
-    "Name" = upper("${aws_vpc.vpc.id}-subnet-private-${each.value.availability_zone}")
-    }, var.tags
+  tags = merge(
+    var.tags,
+    local.mandatory_tags,
+    {
+      "Name" = upper("${aws_vpc.vpc.id}-subnet-private-${each.value.availability_zone}")
+    }
   )
 }
 
 #-------------------------------------------- Internet Gateway ---------------------------------------------#
 resource "aws_internet_gateway" "internet_geteway" {
   vpc_id = aws_vpc.vpc.id
-  tags = merge({
-    "Name" = upper("${aws_vpc.vpc.id}-igw")
-    }, var.tags
+  tags = merge(
+    var.tags,
+    local.mandatory_tags,
+    {
+      "Name" = upper("${aws_vpc.vpc.id}-igw")
+    }
   )
 }
 
@@ -148,9 +161,13 @@ resource "aws_eip" "eip" {
 
   domain = "vpc"
 
-  tags = merge({
-    Name = upper("${aws_vpc.vpc.id}-eip-${each.key}")
-  }, var.tags)
+  tags = merge(
+    var.tags,
+    local.mandatory_tags,
+    {
+      Name = upper("${aws_vpc.vpc.id}-eip-${each.key}")
+    }
+  )
 
   depends_on = [aws_internet_gateway.internet_geteway]
 }
@@ -162,9 +179,13 @@ resource "aws_nat_gateway" "nat_gateway" {
   subnet_id     = aws_subnet.public[each.key].id
   allocation_id = aws_eip.eip[each.key].id
 
-  tags = merge({
-    Name = upper("${aws_vpc.vpc.id}-nat-${each.key}")
-  }, var.tags)
+  tags = merge(
+    var.tags,
+    local.mandatory_tags,
+    {
+      Name = upper("${aws_vpc.vpc.id}-nat-${each.key}")
+    }
+  )
 
   depends_on = [aws_internet_gateway.internet_geteway]
 }
@@ -180,9 +201,12 @@ resource "aws_route" "private_nat_route" {
 #-------------------------------------------- Public Route Table ---------------------------------------------#
 resource "aws_route_table" "public_route_table" {
   vpc_id = aws_vpc.vpc.id
-  tags = merge({
-    "Name" = upper("${aws_vpc.vpc.id}-public-route-table)")
-    }, var.tags
+  tags = merge(
+    var.tags,
+    local.mandatory_tags,
+    {
+      "Name" = upper("${aws_vpc.vpc.id}-public-route-table)")
+    }
   )
 }
 
@@ -203,9 +227,12 @@ resource "aws_route" "public_route" {
 resource "aws_route_table" "private_route_table" {
   for_each = { for subnets in var.private_subnets : subnets.availability_zone => subnets }
   vpc_id   = aws_vpc.vpc.id
-  tags = merge({
-    "Name" = upper("${aws_vpc.vpc.id}-private-route-table)")
-    }, var.tags
+  tags = merge(
+    var.tags,
+    local.mandatory_tags,
+    {
+      "Name" = upper("${aws_vpc.vpc.id}-private-route-table)")
+    }
   )
 }
 

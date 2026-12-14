@@ -1,18 +1,18 @@
 #------------------------------------------ Global Variables --------------------------------------------------------#
-project_name = "TF"
-application  = "tf-app"
-project      = "TF"
-backup       = "NonProd"
-owner        = "praveen.cherukuri@veen.com"
-app_owner    = "praveen.cherukuri@veen.com"
-description  = "This is a test VPC created by Terraform module"
+# project_name = "TF"
+application = "tf-app"
+# project      = "TF"
+# backup       = "NonProd"
+# owner        = "praveen.cherukuri@veen.com"
+# app_owner    = "praveen.cherukuri@veen.com"
+description = "This is a test VPC created by Terraform module for DevOps Management"
 
 environment_code = "T1"
 application_code = "TF"
 #------------------------------------------ VPC Variables --------------------------------------------------------#
 region                              = "us-east-1"
 environment                         = "Dev"
-vpc_name                            = "TF_VPC"
+vpc_name                            = "MANAGEMENT_VPC"
 cidr_block                          = "10.100.0.0/16"
 enable_dns_hostnames                = true
 private_dns_hostname_type_on_launch = "ip-name"
@@ -20,9 +20,6 @@ map_public_ip_on_launch             = true
 
 #------------------------------------------ NAT Gateway Variables --------------------------------------------------------#
 nat_gateway_mode = "none" # "none", "single", "per_az"
-
-#------------------------------------------ Required Tags Variables --------------------------------------------------------#
-required_tag_keys = ["owner", "project", "environment", "application"]
 
 #------------------------------------------ Public Subnet Variables --------------------------------------------------------#
 public_subnets = [
