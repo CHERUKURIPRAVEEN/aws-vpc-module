@@ -4,17 +4,15 @@ description: Install Terraform, AWS CLI, TFLint and Checkov
 runs:
   using: composite
 
-  steps:    
-    - name: Install Checkov Dependencies
+  steps:
+    - name: Setup Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+
+    - name: Install Checkov
       shell: bash
       run: |
-        sudo apt update
-        sudo apt install -y \
-          python3 \
-          python3-pip \
-          python3-venv \
-          python3-full
-        python3 -m venv $HOME/.checkov-env
-        $HOME/.checkov-env/bin/python -m pip install --upgrade pip
-        $HOME/.checkov-env/bin/pip install checkov
-        $HOME/.checkov-env/bin/checkov --version
+        python -m pip install --upgrade pip
+        python -m pip install checkov
+        checkov --version

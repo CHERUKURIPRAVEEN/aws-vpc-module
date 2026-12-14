@@ -64,12 +64,15 @@ jobs:
         uses: ./.github/actions/checkov
 
       - name: Checkov Scan
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        shell: bash
         run: |
-          $HOME/.checkov-env/bin/checkov \
-            -d . \
-            --download-external-modules true \
+          checkov -d . \
+            --framework terraform \
+            --skip-path aws/dist \
+            --skip-path .terraform \
             --skip-check CKV_GHA_7,CKV_TF_1 \
-            --soft-fail
+            --compact
 
   module_validation:
     runs-on: ubuntu-latest
