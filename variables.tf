@@ -9,8 +9,8 @@ variable "description" {
   type        = string
 
   validation {
-    condition     = length(var.description) > 9
-    error_message = "Description value should be minimum of 10 characters"
+    condition     = length(trimspace(var.description)) >= 10
+    error_message = "Description must contain at least 10 characters."
   }
 }
 
