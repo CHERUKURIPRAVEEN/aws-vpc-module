@@ -110,6 +110,22 @@ resource "aws_vpc" "vpc" {
   )
 }
 
+#-------------------------------------------- Default Security Group ---------------------------------------------#
+resource "aws_default_security_group" "default" {
+  vpc_id = aws_vpc.vpc.id
+
+  ingress = []
+  egress  = []
+
+  tags = merge(
+    var.tags,
+    local.mandatory_tags,
+    {
+      "Name" = upper("${aws_vpc.vpc.id}-default-sg")
+    }
+  )
+}
+
 #-------------------------------------------- Public Subnets ---------------------------------------------#
 resource "aws_subnet" "public" {
   for_each                            = { for subnets in var.public_subnets : subnets.availability_zone => subnets }

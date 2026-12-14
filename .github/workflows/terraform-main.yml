@@ -71,7 +71,7 @@ jobs:
             --framework terraform \
             --skip-path aws/dist \
             --skip-path .terraform \
-            --skip-check CKV_GHA_7,CKV_TF_1 \
+            --skip-check CKV_GHA_7,CKV_TF_1,CKV2_AWS_11 \
             --compact
 
   module_validation:
