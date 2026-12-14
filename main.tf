@@ -221,7 +221,7 @@ resource "aws_route_table" "public_route_table" {
     var.tags,
     local.mandatory_tags,
     {
-      "Name" = upper("${aws_vpc.vpc.id}-public-route-table)")
+      "Name" = upper("${aws_vpc.vpc.id}-public-route-table-${each.key}")
     }
   )
 }
@@ -247,7 +247,7 @@ resource "aws_route_table" "private_route_table" {
     var.tags,
     local.mandatory_tags,
     {
-      "Name" = upper("${aws_vpc.vpc.id}-private-route-table)")
+      "Name" = upper("${aws_vpc.vpc.id}-private-route-table-${each.key}")
     }
   )
 }
