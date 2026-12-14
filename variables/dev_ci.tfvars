@@ -1,12 +1,10 @@
 #------------------------------------------ Global Variables --------------------------------------------------------#
-# project_name = "TF"
-application = "tf-app"
-# project      = "TF"
-# backup       = "NonProd"
-# owner        = "praveen.cherukuri@veen.com"
-# app_owner    = "praveen.cherukuri@veen.com"
-description = "This is a test VPC created by Terraform module for DevOps Management"
-
+project_name     = "TF"
+application      = "tf-app"
+project          = "TF"
+owner            = "praveen.cherukuri@veen.com"
+app_owner        = "praveen.cherukuri@veen.com"
+description      = "This is a test VPC created by Terraform module for DevOps Management"
 environment_code = "T1"
 application_code = "TF"
 #------------------------------------------ VPC Variables --------------------------------------------------------#
