@@ -17,6 +17,21 @@ output "aws_internet_gateway_id" {
   value       = aws_internet_gateway.internet_gateway.id
 }
 
+# Route Table Outputs
+output "aws_route_table_public_id" {
+  description = "Public route table ID"
+  value       = aws_route_table.public_route_table.id
+}
+
+output "aws_route_table_private_ids" {
+  description = "Map of private route table IDs by availability zone"
+
+  value = {
+    for az, rt in aws_route_table.private_route_table :
+    az => rt.id
+  }
+}
+
 # NAT Gateway Outputs
 output "nat_gateway_mode" {
   description = "Effective NAT gateway deployment mode."
