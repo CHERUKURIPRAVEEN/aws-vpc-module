@@ -11,9 +11,13 @@ output "private_subnets" {
   value = { for k, v in aws_subnet.private : k => v.id }
 }
 
+# Internet Gateway Outputs
+output "aws_internet_gateway_id" {
+  description = "ID of the Internet Gateway attached to the VPC"
+  value       = aws_internet_gateway.internet_geteway.id
+}
 
 # NAT Gateway Outputs
-
 output "nat_gateway_mode" {
   description = "Effective NAT gateway deployment mode."
   value       = local.effective_nat_gateway_mode

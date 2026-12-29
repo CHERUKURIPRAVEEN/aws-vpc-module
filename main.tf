@@ -160,7 +160,7 @@ resource "aws_subnet" "private" {
 }
 
 #-------------------------------------------- Internet Gateway ---------------------------------------------#
-resource "aws_internet_gateway" "internet_geteway" {
+resource "aws_internet_gateway" "internet_gateway" {
   vpc_id = aws_vpc.vpc.id
   tags = merge(
     var.tags,
@@ -185,7 +185,7 @@ resource "aws_eip" "eip" {
     }
   )
 
-  depends_on = [aws_internet_gateway.internet_geteway]
+  depends_on = [aws_internet_gateway.internet_gateway]
 }
 
 #-------------------------------------------- NAT Gateway ---------------------------------------------#
@@ -203,7 +203,7 @@ resource "aws_nat_gateway" "nat_gateway" {
     }
   )
 
-  depends_on = [aws_internet_gateway.internet_geteway]
+  depends_on = [aws_internet_gateway.internet_gateway]
 }
 
 resource "aws_route" "private_nat_route" {
@@ -235,7 +235,7 @@ resource "aws_route_table_association" "public_route_table_association" {
 
 resource "aws_route" "public_route" {
   route_table_id         = aws_route_table.public_route_table.id
-  gateway_id             = aws_internet_gateway.internet_geteway.id
+  gateway_id             = aws_internet_gateway.internet_gateway.id
   destination_cidr_block = "0.0.0.0/0"
 }
 
