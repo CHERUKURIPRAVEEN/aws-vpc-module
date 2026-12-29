@@ -14,7 +14,7 @@ output "private_subnets" {
 # Internet Gateway Outputs
 output "aws_internet_gateway_id" {
   description = "ID of the Internet Gateway attached to the VPC"
-  value       = aws_internet_gateway.internet_geteway.id
+  value       = aws_internet_gateway.internet_gateway.id
 }
 
 # NAT Gateway Outputs
